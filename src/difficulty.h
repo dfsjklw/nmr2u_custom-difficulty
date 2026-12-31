@@ -47,9 +47,13 @@ struct Settings {
 
     // Movement Speed
     float zombieSpeed = 1.0f;
+
+    // Diagnostics
+    bool logReport = false;
 };
 
 struct AttrMeta {
+    const char* name;
     int offset;
     Group group;
     Kind kind;
@@ -59,38 +63,38 @@ struct AttrMeta {
 
 // Verified UKAttributeSet_Global offsets for Steam build 27282489.
 inline constexpr AttrMeta kAttrs[kAttrCount] = {
-    {0x038, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // SectorThreatLevelTimeMultiplier
-    {0x048, Group::Zombie, Kind::Add, -10.0f, 32.0f}, // GreenMaxThreatLevelModifier
-    {0x058, Group::Zombie, Kind::Add, -10.0f, 32.0f}, // PurpleMaxThreatLevelModifier
-    {0x068, Group::Zombie, Kind::Add, -10.0f, 32.0f}, // YellowMaxThreatLevelModifier
-    {0x078, Group::Zombie, Kind::Add, -10.0f, 32.0f}, // OrangeMaxThreatLevelModifier
-    {0x088, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // ZombieSpawnRateModifier
-    {0x098, Group::Zombie, Kind::Add, -1.0f, 10.0f},  // PrimeSpawnChanceIncrease
-    {0x0a8, Group::Zombie, Kind::Add, -1.0f, 10.0f},  // RunnerSpawnChanceIncrease
-    {0x0b8, Group::Zombie, Kind::Mul, 0.0f, 32.0f},   // PrimeMaxCountModifier
-    {0x0c8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // RunnerMaxCountModifier
-    {0x0d8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // ShamblerMaxCountModifier
-    {0x0e8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // PrimeSelectionCooldownModifier
-    {0x0f8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // RunnerSelectionCooldownModifier
-    {0x108, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // ShamblerSelectionCooldownModifier
-    {0x118, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // PrimeRespawnCooldownModifier
-    {0x128, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // RunnerRespawnCooldownModifier
-    {0x138, Group::Zombie, Kind::Mul, 0.01f, 32.0f},  // ShamblerRespawnCooldownModifier
-    {0x148, Group::Zombie, Kind::Mul, 0.0f, 32.0f},   // PrimeDistributionModifier
-    {0x158, Group::Zombie, Kind::Mul, 0.0f, 32.0f},   // RunnerDistributionModifier
-    {0x168, Group::Zombie, Kind::Mul, 0.0f, 32.0f},   // ShamblerDistributionModifier
-    {0x178, Group::Zombie, Kind::Mul, 0.01f, 10.0f},  // MovementSpeedMultiplier_Walker
-    {0x188, Group::Zombie, Kind::Mul, 0.01f, 10.0f},  // MovementSpeedMultiplier_Runner
-    {0x198, Group::Zombie, Kind::Mul, 0.01f, 10.0f},  // MovementSpeedMultiplier_Prime
-    {0x1a8, Group::Zombie, Kind::Mul, 0.01f, 10.0f},  // MovementSpeedMultiplier_Shambler
-    {0x1b8, Group::Zombie, Kind::Mul, 0.01f, 10.0f},  // MovementSpeedMultiplier_Crawler
-    {0x1c8, Group::Loot, Kind::Mul, 0.0f, 32.0f},     // AmmoSpawnAmountMultiplier
-    {0x1d8, Group::Loot, Kind::Mul, 0.0f, 32.0f},     // WeaponSpawnAmountMultiplier
-    {0x1e8, Group::Loot, Kind::Mul, 0.0f, 32.0f},     // UtilityItemSpawnAmountMultiplier
-    {0x1f8, Group::Loot, Kind::Mul, 0.0f, 32.0f},     // SupplyItemSpawnAmountMultiplier
-    {0x208, Group::Loot, Kind::Mul, 0.0f, 32.0f},     // FirearmMinimumSpawnedAmmoCountMultiplier
-    {0x218, Group::Loot, Kind::Mul, 0.0f, 32.0f},     // FirearmMaximumSpawnedAmmoCountMultiplier
-    {0x228, Group::Loot, Kind::Mul, 0.0f, 32.0f},     // AmmoBoxSpawnedAmmoCountMultiplier
+    {"SectorThreatLevelTimeMultiplier", 0x038, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"GreenMaxThreatLevelModifier", 0x048, Group::Zombie, Kind::Add, -10.0f, 32.0f},
+    {"PurpleMaxThreatLevelModifier", 0x058, Group::Zombie, Kind::Add, -10.0f, 32.0f},
+    {"YellowMaxThreatLevelModifier", 0x068, Group::Zombie, Kind::Add, -10.0f, 32.0f},
+    {"OrangeMaxThreatLevelModifier", 0x078, Group::Zombie, Kind::Add, -10.0f, 32.0f},
+    {"ZombieSpawnRateModifier", 0x088, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"PrimeSpawnChanceIncrease", 0x098, Group::Zombie, Kind::Add, -1.0f, 10.0f},
+    {"RunnerSpawnChanceIncrease", 0x0a8, Group::Zombie, Kind::Add, -1.0f, 10.0f},
+    {"PrimeMaxCountModifier", 0x0b8, Group::Zombie, Kind::Mul, 0.0f, 32.0f},
+    {"RunnerMaxCountModifier", 0x0c8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"ShamblerMaxCountModifier", 0x0d8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"PrimeSelectionCooldownModifier", 0x0e8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"RunnerSelectionCooldownModifier", 0x0f8, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"ShamblerSelectionCooldownModifier", 0x108, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"PrimeRespawnCooldownModifier", 0x118, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"RunnerRespawnCooldownModifier", 0x128, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"ShamblerRespawnCooldownModifier", 0x138, Group::Zombie, Kind::Mul, 0.01f, 32.0f},
+    {"PrimeDistributionModifier", 0x148, Group::Zombie, Kind::Mul, 0.0f, 32.0f},
+    {"RunnerDistributionModifier", 0x158, Group::Zombie, Kind::Mul, 0.0f, 32.0f},
+    {"ShamblerDistributionModifier", 0x168, Group::Zombie, Kind::Mul, 0.0f, 32.0f},
+    {"MovementSpeedMultiplier_Walker", 0x178, Group::Zombie, Kind::Mul, 0.01f, 10.0f},
+    {"MovementSpeedMultiplier_Runner", 0x188, Group::Zombie, Kind::Mul, 0.01f, 10.0f},
+    {"MovementSpeedMultiplier_Prime", 0x198, Group::Zombie, Kind::Mul, 0.01f, 10.0f},
+    {"MovementSpeedMultiplier_Shambler", 0x1a8, Group::Zombie, Kind::Mul, 0.01f, 10.0f},
+    {"MovementSpeedMultiplier_Crawler", 0x1b8, Group::Zombie, Kind::Mul, 0.01f, 10.0f},
+    {"AmmoSpawnAmountMultiplier", 0x1c8, Group::Loot, Kind::Mul, 0.0f, 32.0f},
+    {"WeaponSpawnAmountMultiplier", 0x1d8, Group::Loot, Kind::Mul, 0.0f, 32.0f},
+    {"UtilityItemSpawnAmountMultiplier", 0x1e8, Group::Loot, Kind::Mul, 0.0f, 32.0f},
+    {"SupplyItemSpawnAmountMultiplier", 0x1f8, Group::Loot, Kind::Mul, 0.0f, 32.0f},
+    {"FirearmMinimumSpawnedAmmoCountMultiplier", 0x208, Group::Loot, Kind::Mul, 0.0f, 32.0f},
+    {"FirearmMaximumSpawnedAmmoCountMultiplier", 0x218, Group::Loot, Kind::Mul, 0.0f, 32.0f},
+    {"AmmoBoxSpawnedAmmoCountMultiplier", 0x228, Group::Loot, Kind::Mul, 0.0f, 32.0f},
 };
 
 inline int IndexFromOffset(int offset) {

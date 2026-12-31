@@ -32,6 +32,9 @@ A Plan B native C++ mod for [NMRiH2: Unchained](https://github.com/dysphie/nmrih
   - `ShamblerMaxCount`, `RunnerMaxCount`, `PrimeMaxCount`, `ShamblerCooldown`, `RunnerCooldown`, `PrimeCooldown`
 - **Movement Speed（僵尸移速）**
   - `ZombieSpeed` (applies to Walker, Runner, Prime, Shambler, and Crawler)
+- **Diagnostics（日志报告）**
+  - `LogReport` (when enabled, logs all 32 `UKAttributeSet_Global` vanilla vs modified values and hook interceptions to `game\Unchained\unchained.log`)
+  - Type `!diff` in chat anytime to manually dump the current live report to screen and log.
 
 All values are computed from recorded vanilla `BaseValue` / `CurrentValue` snapshots so live slider changes never double-multiply, and disabling the mod restores vanilla values cleanly.
 

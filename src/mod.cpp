@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <vector>
 
@@ -96,7 +97,60 @@ static void ReadSettings() {
     s.primeCooldown = F("PrimeCooldown", 1.0f);
 
     s.zombieSpeed = F("ZombieSpeed", 1.0f);
+    s.logReport = g_api->setting(g_self, "LogReport", 0) != 0;
     g_settings = s;
+}
+
+static void DumpReport(const char* reason, bool printToScreen) {
+    if (!g_api || !g_self) return;
+    char buf[512];
+    std::snprintf(buf, sizeof(buf), "diag: === custom-difficulty report (%s) ===", reason ? reason : "manual");
+    g_api->log(g_self, buf);
+    std::snprintf(buf, sizeof(buf),
+                  "diag: config: LootOverride=%d ZombieOverride=%d SpawnRate=%.2f ThreatTime=%.2f MaxThreat=%+.2f "
+                  "Ammo=%.2f Weapon=%.2f Utility=%.2f Supply=%.2f ShamblerMax=%.2f RunnerMax=%.2f PrimeMax=%.2f "
+                  "Speed=%.2f",
+                  g_settings.lootOverride ? 1 : 0, g_settings.zombieOverride ? 1 : 0, g_settings.zombieSpawnRate,
+                  g_settings.threatTimeScale, g_settings.maxThreatBonus, g_settings.ammoSpawn, g_settings.weaponSpawn,
+                  g_settings.utilitySpawn, g_settings.supplySpawn, g_settings.shamblerMaxCount,
+                  g_settings.runnerMaxCount, g_settings.primeMaxCount, g_settings.zombieSpeed);
+    g_api->log(g_self, buf);
+
+    float liveSpawn = 0.0f, liveShambler = 0.0f, liveAmmo = 0.0f, liveWeapon = 0.0f;
+    bool hasLive = false;
+    for (const auto& [ptr, live] : g_sets) {
+        if (Object(live.objIndex) != ptr) continue;
+        hasLive = true;
+        const char* mem = static_cast<const char*>(ptr);
+        for (int i = 0; i < kAttrCount; ++i) {
+            const int off = kAttrs[i].offset;
+            const float liveBase = TrackedSet::ReadFloat(mem, off + 8);
+            const float liveCur = TrackedSet::ReadFloat(mem, off + 12);
+            const float vanBase = live.state.vanillaBase[i];
+            const float vanCur = live.state.vanillaCurrent[i];
+            const bool modified = (std::fabs(liveCur - vanCur) > 1e-3f) || (std::fabs(liveBase - vanBase) > 1e-3f);
+            std::snprintf(buf, sizeof(buf), "diag:   %s: vanilla=(%.2f, %.2f) -> live=(%.2f, %.2f)%s", kAttrs[i].name,
+                          vanBase, vanCur, liveBase, liveCur, modified ? " [MODIFIED]" : "");
+            g_api->log(g_self, buf);
+            if (i == 5) liveSpawn = liveCur;
+            if (i == 10) liveShambler = liveCur;
+            if (i == 25) liveAmmo = liveCur;
+            if (i == 26) liveWeapon = liveCur;
+        }
+    }
+
+    if (!hasLive) g_api->log(g_self, "diag: no live UKAttributeSet_Global found yet");
+
+    if (printToScreen) {
+        wchar_t msg[256];
+        if (hasLive)
+            swprintf_s(msg,
+                       L"[custom-difficulty] SpawnRate=%.2f ShamblerMax=%.2f Ammo=%.2f Weapon=%.2f (see unchained.log)",
+                       liveSpawn, liveShambler, liveAmmo, liveWeapon);
+        else
+            swprintf_s(msg, L"[custom-difficulty] no live UKAttributeSet_Global found yet (see unchained.log)");
+        g_api->print(g_self, msg);
+    }
 }
 
 static void ScanAndSync() {
@@ -109,17 +163,20 @@ static void ScanAndSync() {
     }
 
     // Discover any live UKAttributeSet_Global instances (handles Beginner where no GE fires)
+    bool discoveredAny = false;
     const int count = At<int>(Base(), off::ObjectCount);
     for (int i = 0; i < count; ++i) {
         void* o = Object(i);
         if (!IsLiveGlobalSet(o)) continue;
         bool wasNew = false;
         LiveSet& live = Track(o, wasNew);
+        if (wasNew) discoveredAny = true;
         if (g_on)
             live.state.ApplyAll(static_cast<char*>(o), g_settings);
         else
             live.state.RestoreAll(static_cast<char*>(o));
     }
+    if (g_on && g_settings.logReport && discoveredAny) DumpReport("match-init", false);
 }
 
 static void HandleAttrChange(void* set, const void* attr, float* newValue, bool isBase) {
@@ -128,13 +185,22 @@ static void HandleAttrChange(void* set, const void* attr, float* newValue, bool 
     void* prop = At<void*>(const_cast<void*>(attr), off::AttributeProperty);
     if (!prop) return;
     const int propOff = At<int>(prop, off::PropertyOffset);
-    if (IndexFromOffset(propOff) < 0) return;
+    const int idx = IndexFromOffset(propOff);
+    if (idx < 0) return;
 
     bool wasNew = false;
     LiveSet& live = Track(set, wasNew);
     if (g_on) {
+        const float incoming = *newValue;
         // Call AFTER oCurrent so we aren't clamped to [0.01, 1.0] by vanilla PreAttributeChange.
-        *newValue = live.state.Intercept(propOff, *newValue, isBase, g_settings);
+        const float applied = live.state.Intercept(propOff, incoming, isBase, g_settings);
+        *newValue = applied;
+        if (g_settings.logReport && std::fabs(applied - incoming) > 1e-4f) {
+            char buf[256];
+            std::snprintf(buf, sizeof(buf), "diag: intercept %s %s: vanilla=%.3f -> applied=%.3f",
+                          isBase ? "Base" : "Current", kAttrs[idx].name, incoming, applied);
+            g_api->log(g_self, buf);
+        }
         if (wasNew) live.state.ApplyAll(static_cast<char*>(set), g_settings, propOff);
     } else {
         live.state.RecordVanilla(propOff, *newValue, isBase);
@@ -168,7 +234,7 @@ static bool Load(const UnchainedApi* api, void* self) {
     return true;
 }
 
-static bool Event(int event, intptr_t) {
+static bool Event(int event, intptr_t arg) {
     switch (event) {
         case UC_ENABLE:
             g_on = true;
@@ -181,13 +247,23 @@ static bool Event(int event, intptr_t) {
             break;
         case UC_SETTINGS:
             ReadSettings();
-            if (g_on) ScanAndSync();
+            if (g_on) {
+                ScanAndSync();
+                if (g_settings.logReport && !g_sets.empty()) DumpReport("settings-changed", false);
+            }
             break;
         case UC_LEVEL:
             g_sets.clear();
             break;
         case UC_TICK:
             if (g_on) ScanAndSync();
+            break;
+        case UC_CHAT:
+            if (g_on && arg && !_wcsicmp(reinterpret_cast<const wchar_t*>(arg), L"!diff")) {
+                ScanAndSync();
+                DumpReport("chat:!diff", true);
+                return true;
+            }
             break;
         default:
             break;

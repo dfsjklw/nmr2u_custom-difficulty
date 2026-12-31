@@ -115,6 +115,15 @@ int main() {
     Expect(IndexFromOffset(0x03c) == -1, "Unaligned offset returns -1");
     Expect(IndexFromOffset(0x238) == -1, "Offset past loot block returns -1");
 
+    // Test 7: Default LogReport is off and all 32 attribute names are populated
+    Settings def;
+    Expect(!def.logReport, "LogReport defaults to false");
+    bool allNamed = true;
+    for (int i = 0; i < kAttrCount; ++i) {
+        if (!kAttrs[i].name || kAttrs[i].name[0] == '\0') allNamed = false;
+    }
+    Expect(allNamed, "All 32 UKAttributeSet_Global entries have names");
+
     if (g_failures == 0)
         printf("test_custom_difficulty ok\n");
     else
