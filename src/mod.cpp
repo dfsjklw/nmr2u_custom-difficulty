@@ -190,20 +190,25 @@ static void HandleAttrChange(void* set, const void* attr, float* newValue, bool 
 
     bool wasNew = false;
     LiveSet& live = Track(set, wasNew);
+    if (isBase) {
+        // Keep BaseValue as pure vanilla so difficulty GEs compute from original values.
+        live.state.RecordVanilla(propOff, *newValue, true);
+        return;
+    }
     if (g_on) {
         const float incoming = *newValue;
         // Call AFTER oCurrent so we aren't clamped to [0.01, 1.0] by vanilla PreAttributeChange.
-        const float applied = live.state.Intercept(propOff, incoming, isBase, g_settings);
+        const float applied = live.state.Intercept(propOff, incoming, false, g_settings);
         *newValue = applied;
         if (g_settings.logReport && std::fabs(applied - incoming) > 1e-4f) {
             char buf[256];
-            std::snprintf(buf, sizeof(buf), "diag: intercept %s %s: vanilla=%.3f -> applied=%.3f",
-                          isBase ? "Base" : "Current", kAttrs[idx].name, incoming, applied);
+            std::snprintf(buf, sizeof(buf), "diag: intercept Current %s: vanilla=%.3f -> applied=%.3f",
+                          kAttrs[idx].name, incoming, applied);
             g_api->log(g_self, buf);
         }
         if (wasNew) live.state.ApplyAll(static_cast<char*>(set), g_settings, propOff);
     } else {
-        live.state.RecordVanilla(propOff, *newValue, isBase);
+        live.state.RecordVanilla(propOff, *newValue, false);
     }
 }
 

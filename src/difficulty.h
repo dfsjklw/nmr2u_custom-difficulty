@@ -180,7 +180,7 @@ struct TrackedSet {
         for (int i = 0; i < kAttrCount; ++i) {
             const int off = kAttrs[i].offset;
             if (off == skipOffset) continue;
-            WriteFloat(setMem, off + 8, Compute(s, i, vanillaBase[i]));
+            // Only scale CurrentValue; leave BaseValue untouched so GAS difficulty GEs never double-multiply.
             WriteFloat(setMem, off + 12, Compute(s, i, vanillaCurrent[i]));
         }
     }

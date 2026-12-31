@@ -124,6 +124,21 @@ int main() {
     }
     Expect(allNamed, "All 32 UKAttributeSet_Global entries have names");
 
+    // Test 8: BaseValue stays untouched to prevent Nightmare GE double-multiplication
+    alignas(16) char nmBuf[0x300];
+    InitDefaults(nmBuf);
+    SetAttr(nmBuf, 0x0b8, 1.0f, 1.0f);  // PrimeMaxCountModifier
+    TrackedSet nmTracked;
+    nmTracked.Snapshot(nmBuf);
+    Settings nmS;
+    nmS.zombieOverride = false;
+    nmS.primeMaxCount = 8.0f;
+    nmTracked.ApplyAll(nmBuf, nmS);
+    Expect(Near(GetBase(nmBuf, 0x0b8), 1.0f), "ApplyAll leaves PrimeMaxCount BaseValue at vanilla 1.0");
+    Expect(Near(GetCur(nmBuf, 0x0b8), 8.0f), "ApplyAll scales PrimeMaxCount CurrentValue to 8.0");
+    const float afterNightmare = nmTracked.Intercept(0x0b8, 1.5f, false, nmS);
+    Expect(Near(afterNightmare, 12.0f), "Nightmare GE (1.0 * 1.5) -> Intercept yields 12.0 without double-multiply");
+
     if (g_failures == 0)
         printf("test_custom_difficulty ok\n");
     else
