@@ -6,6 +6,12 @@ A Plan B native C++ mod for [NMRiH2: Unchained](https://github.com/dysphie/nmrih
 
 ---
 
+## Configuration Mode (`config.ini` vs UI) / 配置来源切换
+
+- **`UseConfigFile`（默认开启 / Default ON）**：
+  - **ON（推荐托管服务器使用）**：自动读取 mod 目录下的 `config.ini`（首次启动若不存在会自动生成默认模板）。编辑 `config.ini` 后会在运行中约 5 秒内自动热重载，也可在切图或聊天输入 `!diff` 时立即重载。
+  - **OFF**：改用游戏内 **MODS > Custom Difficulty** 页面上的滑块与开关。
+
 ## Example: Beginner Loot + Nightmare x8 / 示例：新手资源 + 梦魇刷怪 x8
 
 1. Select **NIGHTMARE** on the **HOST** page.
