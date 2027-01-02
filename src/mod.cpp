@@ -240,6 +240,8 @@ static void RestoreTrackedSets() {
     }
 }
 
+static bool HasWorld() { return !(g_api && g_api->world) || (g_api->world() != nullptr); }
+
 static void ScanAndSync(bool forceScan = false, bool forceApply = false) {
     // Prune dead objects first
     for (auto it = g_sets.begin(); it != g_sets.end();) {
@@ -255,7 +257,7 @@ static void ScanAndSync(bool forceScan = false, bool forceApply = false) {
     }
 
     const ULONGLONG now = GetTickCount64();
-    const bool hasWorld = !(g_api && g_api->world) || (g_api->world() != nullptr);
+    const bool hasWorld = HasWorld();
     const bool shouldScan = forceScan || (hasWorld && now >= g_nextScan);
     if (!shouldScan) {
         if (forceApply) {
@@ -354,7 +356,7 @@ static bool Event(int event, intptr_t arg) {
         case UC_ENABLE:
             g_on = true;
             ReadSettings();
-            ScanAndSync(true, true);
+            ScanAndSync(HasWorld(), true);
             break;
         case UC_DISABLE:
             g_on = false;
@@ -363,7 +365,7 @@ static bool Event(int event, intptr_t arg) {
         case UC_SETTINGS:
             ReadSettings();
             if (g_on) {
-                ScanAndSync(true, true);
+                ScanAndSync(HasWorld(), true);
                 if (g_settings.logReport && !g_sets.empty()) DumpReport("settings-changed", false);
             }
             break;
